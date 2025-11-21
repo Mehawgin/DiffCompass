@@ -149,13 +149,84 @@ public:
     }
     return true;
   }
+  
+    void unload() 
+	{
+//		if (_input) {
+//			_input.close();  // 关闭文件
+//			_input = File(); // 重置为无效文件
+//		}
+		if (_read_buf) {
+			free(_read_buf);
+			_read_buf = nullptr;
+		}
+//		if (_mjpeg_buf) {
+//			free(_mjpeg_buf);
+//			_mjpeg_buf = nullptr;
+//		}
+		// 如果是多任务模式，停止后台解码
+//		if (_multiTask) {
+//			TJpgD::multitask_end();
+//		}
+	}
+
+  
+//    {
+//		Serial.printf("\r\n \r\nReplay! \r\n \r\n \r\n");
+//	    _input.seek(0);  // 将文件指针回到开头 ★关键操作★
+//	    _inputindex = 0; // 重置已读取字节计数器
+//
+//		_mjpeg_buf_offset = 0;    
+//		_buf_read = 0;       // 清空缓冲区
+//		_fileindex = 0;      // 重置解码位置
+//		
+        // 1. 关闭文件
+//        if (_input) {
+//            _input.close();
+//        }
+//        // 2. 释放内存缓冲
+//        if (_read_buf) {
+//            free(_read_buf);
+//            _read_buf = nullptr;
+//        }
+//        if (_mjpeg_buf) {
+//            free(_mjpeg_buf);
+//            _mjpeg_buf = nullptr;
+//        }
+//        // 3. 释放DMA输出缓冲
+//        for (int i = 0; i < 2; ++i) {
+//            if (_out_bufs[i]) {
+//				_out_bufs[i] = nullptr;
+//                free(_out_bufs[i]);
+//            }
+//        }
+//        // 4. 重置解码器状态
+//        _jdec.pool = nullptr;     // 防止野指针
+//        _jdec.sz_pool = 0;
+//        _mjpeg_buf_offset = 0;
+//        _fileindex = 0;
+//        
+//        // 5. 多任务相关清理
+//        if (_multiTask) {
+//            TJpgD::multitask_end(); // 确保后台任务停止
+//        }
+//    }
 
 	void Replay()
-  	{
+	{
 		Serial.printf("\r\n \r\nReplay! \r\n \r\n \r\n");
 	    _input.seek(0);  // 将文件指针回到开头 ★关键操作★
 	    _inputindex = 0; // 重置已读取字节计数器
-  	}
+
+		_mjpeg_buf_offset = 0;    
+		_buf_read = 0;       // 清空缓冲区
+		_fileindex = 0;      // 重置解码位置
+//		_input.close();
+//		_off_x = 0;
+//		_off_y = 0;    
+//		_jdec.pool = pool;  // 重置内存池
+//    	_jdec.sz_pool = sz_pool;
+	}
 	
 private:
   File _input;
@@ -200,6 +271,7 @@ private:
   // for 16bit color panel
   static uint32_t jpgWrite16(TJpgD *jdec, void *bitmap, TJpgD::JRECT *rect)
   {
+  	
     MjpegClass *me = (MjpegClass *)jdec->device;
 
     uint16_t *dst = (uint16_t *)me->_out_buf;
@@ -263,6 +335,7 @@ private:
 
   static uint32_t jpgWriteRow(TJpgD *jdec, uint32_t y, uint32_t h)
   {
+  	
     static int flip = 0;
     MjpegClass *me = (MjpegClass *)jdec->device;
     if (y == 0)

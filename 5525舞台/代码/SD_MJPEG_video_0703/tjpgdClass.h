@@ -25,6 +25,7 @@ typedef unsigned long	uint32_t;
 typedef long			int32_t;
 #else
 #include "stdint.h"
+#include <Arduino_TFT.h>
 #endif
 
 /* Decompressor object structure */

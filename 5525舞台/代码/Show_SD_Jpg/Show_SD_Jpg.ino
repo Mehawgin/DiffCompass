@@ -20,10 +20,20 @@
 #include <TFT_eSPI.h>              // Hardware-specific library
 
 
+#include <esp_task_wdt.h>
+#include <Arduino.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 // Include SD
 #define FS_NO_GLOBALS
-#define SD_CS   22
+
+//esp32-s3
+#define SD_CS   38
+
+//esp32-c3-mini
+//#define SD_CS   3
+
 //定义LED与按键管脚
 #define LED_BLUE 2
 #define KEY 16
@@ -32,8 +42,8 @@
 #define FILE_NAME_SIZE_MAX 64
 
 /* 选择哪一块屏幕 */
-#define LEFT
-//#define CENTER
+//#define LEFT
+#define CENTER
 //#define RIGHT
 
 
@@ -136,76 +146,81 @@ bool tft_output(int16_t x, int16_t y, uint16_t w, uint16_t h, uint16_t* bitmap)
 
 void setup()
 {
-	key_init();
-  Serial.begin(115200);
-  Serial.println("\n\n Testing TJpg_Decoder library");
+	//key_init();
+	Serial.begin(115200);
+	Serial.println("\n\n Testing TJpg_Decoder library");
 
-  //MySPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0)); // 40MHz
+	// 设置 10 秒看门狗超时，暂时调试
+	esp_task_wdt_init(30, false);  
+
+	//MySPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0)); // 40MHz
 	int i;
 	for(i = 0; i < FILE_NUMBER; i++)
 	{
 		snprintf(file_name[i], sizeof(file_name[i]), CMZW_FILE, i+INDEX_ALIGN);
 	}
-//  strcpy(file_name[0],"/01.jpg");
-//  strcpy(file_name[1],"/02.jpg");
-//  strcpy(file_name[2],"/03.jpg");
-//  strcpy(file_name[3],"/04.jpg");
-  
-  pinMode(SD_CS, OUTPUT);//SD卡CS脚
-  digitalWrite(SD_CS, HIGH);
 
-  // Initialise SD before TFT
-  if (!SD.begin(SD_CS, MySPI)) {
-    Serial.println(F("SD.begin failed!"));
-    while (1) delay(0);
-  }
-  Serial.println("\r\nInitialisation done.");
+	pinMode(SD_CS, OUTPUT);//SD卡CS脚
+	digitalWrite(SD_CS, HIGH);
 
-  // Initialise the TFT
-  tft.begin();
-  tft.setRotation(ROTATION);
-  tft.setTextColor(0xFFFF, 0x0000);
-  tft.fillScreen(TFT_BLACK);
-  tft.setSwapBytes(true); // We need to swap the colour bytes (endianess)
+	// Initialise SD before TFT
+	MySPI.setFrequency(80000000);
+	if (!SD.begin(SD_CS, MySPI, 80000000)) 
+	{
+		Serial.println(F("SD.begin failed!"));
+		while (1) 
+			delay(0);
+	}
+	Serial.println("\r\n SD Initialisation done.");
 
-  // The jpeg image can be scaled by a factor of 1, 2, 4, or 8
-  TJpgDec.setJpgScale(4);
+	// Initialise the TFT
+	tft.init(80000000);
+	tft.begin();
+	tft.setRotation(ROTATION);
+	tft.setTextColor(0xFFFF, 0x0000);
+	tft.fillScreen(TFT_BLACK);
+	delay(500);
+	tft.fillScreen(TFT_BLUE);
+	delay(500);
+	tft.fillScreen(TFT_GREEN);
+	tft.setSwapBytes(true); // We need to swap the colour bytes (endianess)
 
-  // The decoder must be given the exact name of the rendering function above
-  TJpgDec.setCallback(tft_output);
+	// The jpeg image can be scaled by a factor of 1, 2, 4, or 8
+	TJpgDec.setJpgScale(1);
+
+	// The decoder must be given the exact name of the rendering function above
+	TJpgDec.setCallback(tft_output);
+	Serial.println("\r\n tft Initialisation done.");
 }
 
 void loop()
 {
-  int i = 0;
-  //tft.fillScreen(TFT_RED);
-  //delay(2000);
-  key_scan();
+	int i = 0;
+	tft.fillScreen(TFT_RED);
+	delay(2000);
+	//key_scan();
 
-  // Time recorded for test purposes
-  uint32_t t = millis();
+	// Time recorded for test purposes
+	uint32_t t = millis();
 
-  // Get the width and height in pixels of the jpeg if you wish
-  uint16_t w = 0, h = 0;
+	// Get the width and height in pixels of the jpeg if you wish
+	uint16_t w = 0, h = 0;
 
 	if (flag == 0)
 	{
-		for(i=0;i<FILE_NUMBER;i++)
+		for(i=0; i < FILE_NUMBER; i++)
 		{
-			//TJpgDec.getSdJpgSize(&w, &h, file_name[i]);
-			//Serial.print("FILENAME = ");Serial.print(file_name[i]);
-			//Serial.print(" Width = "); Serial.print(w); Serial.print(", height = "); Serial.println(h);
-
 			// Draw the image, top left at 0,0
 			TJpgDec.drawSdJpg(0, 0, file_name[i]);
-
+			
 			// How much time did rendering take
-
-      if (0 ==(i % 10))
-      {
-          t = millis() - t; 
-          Serial.print(t); Serial.println(" ms");
-      }
+			if (0 ==(i % 10))
+			{
+				t = millis() - t; 
+				//Serial.print(t); Serial.println(" ms");
+				Serial.printf("RATE: [%d] FPS \n\r", (10000 / t));
+				Serial.printf("Current file name [%s] \n\r", file_name[i]);
+			}
 
 
 			// Wait before drawing again
@@ -217,7 +232,7 @@ void loop()
 	}
 	else
 	{
-    char a[20] = "/test.jpg";
+	    char a[20] = "/test.jpg";
 		TJpgDec.getSdJpgSize(&w, &h, a);
 		Serial.print("FILENAME = ");Serial.print(a);
 		Serial.print("Width = "); Serial.print(w); Serial.print(", height = "); Serial.println(h);
@@ -226,6 +241,6 @@ void loop()
 		Serial.print("zhang kai your mouth!OAOA!");
 		delay(5000);
 	}
-	
-  
+
+
 }

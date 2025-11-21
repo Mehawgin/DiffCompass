@@ -891,7 +891,7 @@ void setup()
   mylcd.setSwapBytes(true);
 
 //1:Monster 2:Masa 3:Ashin 4:Ming 5:Stone
-  flag = 5;
+  flag = 0;
   if (3 == flag)
   {
     mylcd.pushImage(0, 0, 240, 240, NinthBall);
@@ -990,9 +990,9 @@ void setup()
 
 void loop() 
 {
-	key_scan();
+	//key_scan();
 	/* MAYDAY 5525 */
-  
+  /*
 	if (3 == flag)
 	{
 		  pic_display();
@@ -1024,7 +1024,9 @@ void loop()
 		Universal_display(MASA);
 		Universal_display(MING);
 	}
-
+*/
+  //Universal_display(MONSTER);
+  pic_display();
 }
 
 

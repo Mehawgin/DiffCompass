@@ -217,7 +217,7 @@ void setup()
 void loop() 
 {
 
-	engine();
+	//engine();
 
 
 
@@ -227,7 +227,7 @@ void loop()
 		/* MAYDAY 5525 */
 //	if (0 == button1.numberKeyPresses)
 //	{
-//		pic_display();
+		pic_display();
 //	}
 //	else if (1 == button1.numberKeyPresses)
 //	{
